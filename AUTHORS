@@ -1,0 +1,26 @@
+SXPL — Structured eXtensible Propagation Layer | 结构化可扩展传播层
+Authors and contributors | 作者与贡献者
+==================================================
+
+Original architecture and implementation | 原创架构与实现
+----------------------------------------------------------
+* Yanfei (GitHub: yanfei0725) — architecture conception, design principles,
+  dual-domain propagation mechanism, ACT anti-collapse design, and the
+  integration experiments in the parent HELIOS-X / SDS project.
+  架构构想、设计原则、双域传播机制、ACT 抗塌缩设计，以及父项目 HELIOS-X / SDS 中的集成实验。
+
+Contributions | 贡献
+--------------------
+* (Add contributors here with date and contribution. Never rewrite history to
+  remove attribution; append only.)
+  在此按日期追加贡献者；不得以重写历史的方式抹除署名，只追加。
+
+Attribution policy | 署名规则
+------------------------------
+* The first commit establishes priority for this architecture name and repository.
+  首个 Commit 确立本架构名称与仓库的原创时间线。
+* Every architectural change must be logged in CHANGELOG.md with date, reason and
+  corresponding experiment.
+  每次架构变更必须在 CHANGELOG.md 记录日期、原因与对应实验。
+* Published releases are immutable; attribution is never silently rewritten.
+  已发布 Release 不可覆盖；署名不得被静默改写。
