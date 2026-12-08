@@ -157,13 +157,18 @@ optimizer state → 8-bit 16.81 MB (save 28.36 MB, 2.69x), 20-step rel_diff 0.00
 parameter alignment. A controlled 20-step A/B measured step-time **PARITY**
 (26.31 s vs 26.36 s median, +0.2%) — 8-bit saves state without slowing training.
 SCALE and SCALE+8bit hybrid were measured negative cost/benefit and are default-off.
-Raw JSON: [`data/optimizer_state_ab.json`](data/optimizer_state_ab.json).
+The library's tuning knobs were audited: `min_8bit_size=4096` (library default) saves a
+further 7% state vs 0; `stochastic_round_writeback` stays default-off (it breaks bit-equivalence
+but can accumulate bf16 sub-interval updates). Raw JSON:
+[`data/optimizer_state_ab.json`](data/optimizer_state_ab.json).
 Full record: [CHANGELOG.md](CHANGELOG.md) / [ADAFACTOR8BIT_REPORT in parent project].
 
 中文：SXPL 与优化器无关；以下仅为训练 SXPL 旁挂的父栈数据，供复现，非 SXPL 本身声明。
 原生 Adafactor 45.17 MB → 8bit 16.81 MB（省 28.36 MB，2.69x），参数对齐后 20 步
-rel_diff=0.0000。SCALE 与 SCALE+8bit 混合实测负收益，默认关闭。原始数据见
-`data/optimizer_state_ab.json`，完整记录见 CHANGELOG。
+rel_diff=0.0000。SCALE 与 SCALE+8bit 混合实测负收益，默认关闭。库的调优旋钮已逐项审计：
+min_8bit_size=4096（库默认）比 0 再省 7% state；stochastic_round_writeback 默认关
+（破坏逐位等价，但能让 bf16 亚间隔更新累积）。原始数据见 `data/optimizer_state_ab.json`，
+完整记录见 CHANGELOG。
 
 ---
 

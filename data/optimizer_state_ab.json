@@ -41,6 +41,28 @@
     "rocm_caveat": "CUDA JIT kernel fails on ROCm; use_cuda_kernel=False forces pure-PyTorch fallback",
     "parent_switch": "PYRAGATE_ADAFACTOR8BIT=1 default, =0 restores native Adafactor"
   },
+  "library_tuning_audit": {
+    "enabled": ["scale_parameter=True (numerical equivalence key)",
+                "relative_step=False + external lr schedule (continual learning)",
+                "factored=True + AL8 quantize=True (state saving core)",
+                "use_cuda_kernel=False (ROCm has no CUDA JIT)"],
+    "newly_enabled_min_8bit_size": {
+      "value": 4096,
+      "previous": 0,
+      "measured_state_bytes": {"min_0": 28784, "min_4096": 26752, "saved_pct": 7.06},
+      "reason": "tensors <4096 elements cost more in quantization metadata than they save",
+      "rollback": "PYRAGATE_A8BIT_MIN_SIZE=0",
+      "resume_smoke": "PASS - old 8bit ckpt (min=0 state) resumes under min=4096, 2 steps, 0 skips"
+    },
+    "stochastic_round_writeback": {
+      "default": false,
+      "reason_default_off": "bf16 tiny-update experiment: SR=off 0/4096 changed after 50 steps of 1e-6 grad, SR=on 2974/4096 changed - reveals bf16 rounding eats small updates; BUT SR=on breaks bit-equivalence with native Adafactor (20-step rel_diff ~0.7%) and changes training dynamics, so kept off by default",
+      "experiment_switch": "PYRAGATE_A8BIT_SR=1",
+      "note": "explains one mechanism behind 'dead parameters' - bf16 rounding of sub-interval updates"
+    },
+    "not_enabled": ["build_param_groups(preset, grouping=auto) - semantic grouping would override the project's own optimizer groups (semantic_token_injector must stay AdamW)",
+                    "beta2=0.999 fixed EMA / CAME beta3 / APOLLO low-rank / FiRA limiter / scale_weight_decay=False - all change algorithm semantics, independent experiments"]
+  },
   "dead_parameter_audit": {
     "criterion": "nonzero weights yet exactly unchanged across 245 real training steps (NOT all-zero init)",
     "tensors": 345,

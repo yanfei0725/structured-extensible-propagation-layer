@@ -7,6 +7,24 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-09 — Adafactor8Bit library tuning audit (parent stack, no SXPL change)
+
+- Audited all tuning knobs in `adafactor8bit` 0.4.6 against source + real measurement.
+  Enabled the library default `min_8bit_size=4096` (was hardcoded 0): measured state
+  28784B → 26752B (-7.06%) across 6 mixed shapes; small tensors <4096 elements cost
+  more metadata than they save. Resume from old 8bit ckpt verified PASS (2 steps, 0 skips).
+  审计库全部调优旋钮；启用库默认 min_8bit_size=4096（state 省 7%），旧 ckpt 恢复冒烟 PASS。
+- `stochastic_round_writeback` kept **default-off** but documented: bf16 tiny-update test
+  showed SR=off leaves params exactly unchanged (0/4096 after 50 steps) while SR=on
+  accumulates (2974/4096); SR=on breaks bit-equivalence (~0.7% rel_diff) so it is an
+  explicit experiment switch `PYRAGATE_A8BIT_SR=1`, not a default.
+  随机舍入写回默认关（破坏逐位等价），但实测揭示 bf16 舍入会吃掉小更新；作为实验开关保留。
+- Library semantic grouping (`build_param_groups`) intentionally NOT used: it would
+  override the project's own optimizer groups that were carefully fixed.
+  库语义分组刻意不启用（会覆盖本项目已修复的优化器分组）。
+- Launcher now explicitly propagates all three switches (default-on, no silent skip) and
+  logs actual state. 启动器显式透传三项开关并打印状态。
+
 ### 2026-12-09 — optimizer & audit data (no SXPL architecture change)
 
 - **Data**: `data/optimizer_state_ab.json` — measured optimizer-state sizes and numerical
