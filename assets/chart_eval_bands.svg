@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="440" viewBox="0 0 880 440" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="440" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">Four noise bands | 四档噪声评测对比</text>
+<text x="30" y="58" font-size="12" fill="#B92727">step 2470 vs 2570, mean PSNR (raw weights, paired-source b2)</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-08</text>
+<line x1="70" y1="80.0" x2="810" y2="80.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="84.0" font-size="10" text-anchor="end" fill="#77766F">8.00</text>
+<line x1="70" y1="136.0" x2="810" y2="136.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="140.0" font-size="10" text-anchor="end" fill="#77766F">6.40</text>
+<line x1="70" y1="192.0" x2="810" y2="192.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="196.0" font-size="10" text-anchor="end" fill="#77766F">4.80</text>
+<line x1="70" y1="248.0" x2="810" y2="248.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="252.0" font-size="10" text-anchor="end" fill="#77766F">3.20</text>
+<line x1="70" y1="304.0" x2="810" y2="304.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="308.0" font-size="10" text-anchor="end" fill="#77766F">1.60</text>
+<line x1="70" y1="360.0" x2="810" y2="360.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="364.0" font-size="10" text-anchor="end" fill="#77766F">0.00</text>
+<line x1="70" y1="360" x2="810" y2="360" stroke="#171717" stroke-width="1.5"/>
+<line x1="70" y1="80" x2="70" y2="360" stroke="#171717" stroke-width="1.5"/>
+<text x="440.0" y="382" font-size="11" text-anchor="middle" fill="#171717">band (0=low,1=mid,2=high,3=pure_noise)</text>
+<text x="14" y="220.0" font-size="11" fill="#171717" transform="rotate(-90 14 220.0)" text-anchor="middle">PSNR (dB)</text>
+<path d="M279.7,177.3 L526.3,180.5 L773.0,176.7 L1019.7,175.9" fill="none" stroke="#77766F" stroke-width="2.5"/>
+<circle cx="279.7" cy="177.3" r="3.2" fill="#77766F"/>
+<circle cx="526.3" cy="180.5" r="3.2" fill="#77766F"/>
+<circle cx="773.0" cy="176.7" r="3.2" fill="#77766F"/>
+<circle cx="1019.7" cy="175.9" r="3.2" fill="#77766F"/>
+<text x="1025.7" y="179.9" font-size="10" fill="#77766F">step2470</text>
+<path d="M353.7,107.3 L600.3,105.9 L847.0,112.8 L1093.7,141.2" fill="none" stroke="#B92727" stroke-width="2.5"/>
+<circle cx="353.7" cy="107.3" r="3.2" fill="#B92727"/>
+<circle cx="600.3" cy="105.9" r="3.2" fill="#B92727"/>
+<circle cx="847.0" cy="112.8" r="3.2" fill="#B92727"/>
+<circle cx="1093.7" cy="141.2" r="3.2" fill="#B92727"/>
+<text x="1099.7" y="145.2" font-size="10" fill="#B92727">step2570</text>
+</svg>

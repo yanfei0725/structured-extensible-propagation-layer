@@ -11,90 +11,78 @@
 | Project type | Experimental Neural Architecture / 实验性神经网络架构 |
 | Status | Experimental / 实验阶段 — **not** validated as a drop-in FFN replacement |
 | First commit | 2026-12-08 |
-| Name history | DPL (Dual-Domain Propagation Layer) → SPL (Structured Propagation Layer) → **SXPL** (Structured eXtensible Propagation Layer), all on 2026-12-08. See [CHANGELOG](CHANGELOG.md). |
+| License | Apache License 2.0 / Apache 2.0 许可证 |
+| Name history | DPL → SPL → **SXPL** (2026-12-08), see [CHANGELOG](CHANGELOG.md) |
 
-### Why SXPL | 为什么叫 SXPL
+English first, Chinese immediately after, throughout. 全文英文在前、中文紧随其后。
 
-| Term | Meaning | 含义 |
-|---|---|---|
-| **S**tructured | Structured information organization | 结构化信息组织 |
-| e**X**tensible | Extensible propagation domains | 可扩展的传播域 |
-| **P**ropagation | The core computational mechanism | 核心计算机制 |
-| **L**ayer | A neural-network computation layer, **not** a standalone generative model | 神经网络计算层，**而非**独立生成模型 |
+---
 
-中文：「结构化」指信息按结构组织；「可扩展」指传播域可插拔扩展；「传播」是核心计算机制；
-「层」明确它是神经网络中的计算层，而不是一个独立生成模型。
+## 0. Why SXPL | 为什么叫 SXPL
+
+| Letter | Stands for | Meaning | 含义 |
+|---|---|---|---|
+| **S** | Structured | Structured information organization | 结构化信息组织 |
+| e**X** | eXtensible | Extensible propagation domains (pluggable) | 可扩展的传播域（可插拔） |
+| **P** | Propagation | The core computational mechanism | 核心计算机制 |
+| **L** | Layer | A neural-network computation layer, **not** a standalone generative model | 神经网络计算层，**而非**独立生成模型 |
+
+中文：结构化指信息按结构组织；可扩展指传播域可插拔扩展；传播是核心计算机制；
+层明确它是神经网络中的计算层，而不是一个独立生成模型。
 
 ---
 
 ## 1. Introduction | 项目介绍
 
-### English
-
 SXPL is an experimental neural architecture for spatiotemporal generative models. Instead of
 relying exclusively on conventional feed-forward feature transformation, SXPL introduces a
-**dual-domain structured propagation** mechanism: information is propagated and coordinated
-across a *spatial* domain (local spatiotemporal neighborhoods) and a *functional* domain
-(learned functional groups), then coupled bidirectionally and integrated back into the state.
+**dual-domain structured propagation** mechanism: information propagates through a *spatial*
+domain (local spatiotemporal neighborhoods) and a *functional* domain (learned functional
+groups), then is bidirectionally coupled and integrated back into the state.
 
 The central idea: information should not merely be *transformed* — it should be *propagated*
 along structured spatial, temporal and functional relationships.
 
-### 中文
-
 SXPL 是一种面向时空生成模型的实验性神经网络架构。它不完全依赖传统前馈特征变换，而是引入
-**双域结构化传播**机制：信息在*空间域*（局部时空邻域）与*功能域*（可学习的功能群体）中分别传播，
-经双向耦合后整合回状态。
-
-核心思想：信息不应仅仅被*变换*，更应沿着结构化的空间、时间与功能关系进行*传播*。
+**双域结构化传播**机制：信息在空间域（局部时空邻域）与功能域（可学习功能群体）中分别传播，
+经双向耦合后整合回状态。核心思想：信息不应仅仅被*变换*，更应沿着结构化的空间、时间与功能
+关系进行*传播*。
 
 ---
 
 ## 2. Core Architecture | 核心架构
 
-```
-Input Representation 输入特征表示
-        │
-        ├──▶ Spatial Ripple 空间涟漪传播 ──▶ Local Spatial Interaction 局部空间交互
-        │                                            │
-        └──▶ Functional Ripple 功能涟漪传播 ─▶ Functional Relationship 功能关系传播
-                                                      │
-                        Cross-Domain Coupling 跨域耦合与双向调制
-                                                      │
-                        Integrated Propagation Representation 融合传播表征
-```
+![SXPL architecture](assets/architecture.svg)
 
-See [`assets/architecture.svg`](assets/architecture.svg) for the original architecture diagram.
+![SXPL dataflow](assets/chart_dataflow.svg)
 
-**Spatial Ripple | 空间涟漪传播**
+**Spatial Ripple | 空间涟漪**
 - EN: 3×3×3 depthwise conv over local spatiotemporal neighborhoods; preserves spatial
-  organization and local dependencies. A space mask controls the valid range — it does **not**
-  claim to save computation. No global N×N adjacency is ever built.
-- 中文：在局部时空邻域用 3×3×3 深度卷积传播信息，保留空间组织与局部依赖。Space Mask 只控制
-  有效范围，**不冒充**省计算；不构建全局 N×N 邻接矩阵。
+  organization and local dependencies. A space mask controls valid range only — it does **not**
+  claim to save computation. No global N×N adjacency is built.
+- 中文：在局部时空邻域用 3×3×3 深度卷积传播信息，保留空间组织与局部依赖。Space Mask 只控制有效
+  范围，**不冒充**省计算；不构建全局 N×N 邻接矩阵。
 
-**Functional Ripple | 功能涟漪传播**
-- EN: `G` learned functional groups; group-level coupling `A_f(C) = A_f⁰ + ΔA_f(C)` with a
-  shared low-rank semantic increment; optional selective Query/KV gather. Groups learn their
-  roles — no semantics are hard-coded, and no per-token large coupling network is built.
-- 中文：`G` 个可学习功能群体；群体级耦合 `A_f(C) = A_f⁰ + ΔA_f(C)`，语义增量共享低秩；可选选择性
-  Query/KV Gather。群体职责由训练形成，不硬编码语义，也不为每个 token 建大型耦合网络。
+**Functional Ripple | 功能涟漪**
+- EN: `G` learned functional groups with group-level coupling `A_f(C) = A_f⁰ + ΔA_f(C)`
+  (shared low-rank semantic increment); optional selective Query/KV gather. Groups learn their
+  roles — no semantics are hard-coded.
+- 中文：`G` 个可学习功能群体，群体耦合 `A_f(C) = A_f⁰ + ΔA_f(C)`（共享低秩语义增量），可选选择性
+  Query/KV Gather；群体职责由训练形成，不硬编码语义。
 
 **Cross-Domain Coupling | 跨域耦合**
-- EN: bounded bidirectional modulation, not a plain sum:
-  `P̃_s = P_s ⊙ (1 + γ_s·g·tanh(Proj(P_f)))`, `P̃_f = P_f ⊙ (1 + γ_f·g·tanh(Proj(P_s)))`,
-  `P_SXPL = P̃_s + P̃_f`. γ is tanh/sigmoid-parameterized (< cap) and `g` is an ACT warmup factor.
-- 中文：有界双向调制而非简单相加：`P̃_s = P_s ⊙ (1 + γ_s·g·tanh(Proj(P_f)))`，
-  `P̃_f = P_f ⊙ (1 + γ_f·g·tanh(Proj(P_s)))`，`P_SXPL = P̃_s + P̃_f`。γ 经参数化有界，
-  `g` 为 ACT 抗塌缩 warmup 因子。
+- EN: bounded bidirectional modulation — `P̃_s = P_s ⊙ (1 + γ_s·g·tanh(Proj(P_f)))`, `P̃_f`
+  symmetric, `P_SXPL = P̃_s + P̃_f`. γ is parameterized below a cap; `g` is an ACT warmup factor.
+  Telemetry tracks ρ_s/ρ_f.
+- 中文：有界双向调制——`P̃_s = P_s ⊙ (1 + γ_s·g·tanh(Proj(P_f)))`，`P̃_f` 对称，
+  `P_SXPL = P̃_s + P̃_f`；γ 经参数化有界，g 为 ACT warmup 因子，监控 ρ_s/ρ_f。
 
 **State Update | 状态更新**
-- EN: first-order single step `Q' = Q + α·Norm(P_SXPL)`; α is softplus-parameterized and starts
-  ≈0, so step-0 is strictly identity (asserted in selftest). No global second-order velocity state.
-- 中文：一阶单步 `Q' = Q + α·Norm(P_SXPL)`；α 经 softplus 参数化、起点≈0，Step-0 严格恒等
-  （自测断言）；不保留全局二阶速度状态。
+- EN: first-order single step `Q' = Q + α·Norm(P_SXPL)`; α≈0 at init, so step-0 is strictly
+  identity (asserted in the selftest).
+- 中文：一阶单步 `Q' = Q + α·Norm(P_SXPL)`；α 起点≈0，Step-0 严格恒等（自测断言）。
 
-Full math: [`docs/MATH.md`](docs/MATH.md).
+Full math | 完整数学定义: [docs/MATH.md](docs/MATH.md).
 
 ---
 
@@ -105,66 +93,87 @@ Full math: [`docs/MATH.md`](docs/MATH.md).
 | Structured Propagation — account for spatial, temporal and functional relationships | 结构化传播——考虑空间、时间与功能关系 |
 | Dual-Domain Interaction — spatial and functional computations cooperate | 双域交互——空间与功能计算相互协作 |
 | Selective Computation — avoid dense global interaction when local/grouped suffices | 选择性计算——局部/分组够用时避免稠密全局交互 |
-| Independent Learning — learn its own representations, no FFN weight inheritance/distillation | 独立学习——自主学习表征，不继承/蒸馏 FFN |
-| Hardware-Aware — design computation and memory access for real GPUs | 硬件感知——面向真实 GPU 设计计算与访存 |
+| Independent Learning — no FFN weight inheritance or distillation | 独立学习——不继承/蒸馏 FFN |
+| Hardware-Aware — design for real GPU execution | 硬件感知——面向真实 GPU 设计 |
 
 ---
 
 ## 4. Research Directions | 研究方向
 
-| English | 中文 |
-|---|---|
-| Representation collapse prevention | 表征坍缩防护 |
-| Residual structure learning | 残差结构学习 |
-| Temporal state propagation | 时间状态传播 |
-| Matrix-free spatial operators | 无显式矩阵空间算子 |
-| Separable spatiotemporal computation | 可分离时空计算 |
-| Asynchronous execution | 异步执行 |
-| Double-buffered data pipelines | 双缓冲数据流水线 |
-| Hardware-aware kernel optimization | 硬件感知算子优化 |
-| X3D runtime integration | X3D 运行时集成 |
+EN: Representation collapse prevention · Residual structure learning · Temporal state propagation ·
+Matrix-free spatial operators · Separable spatiotemporal computation · Asynchronous execution ·
+Double-buffered data pipelines · Hardware-aware kernel optimization · X3D runtime integration.
+
+中文：表征坍缩防护 · 残差结构学习 · 时间状态传播 · 无显式矩阵空间算子 · 可分离时空计算 ·
+异步执行 · 双缓冲数据流水线 · 硬件感知算子优化 · X3D 运行时集成。
 
 ---
 
-## 5. Current Status | 当前状态
+## 5. Experimental Data | 真实实验数据
 
-**Experimental / 实验阶段.** Current focus: independent propagation representation learning;
-preventing effective-rank and group-level collapse; cross-domain coupling stability; residual
-learning objectives; efficient spatiotemporal computation and GPU execution.
+EN: All numbers below are extracted from real training/evaluation logs of the parent
+HELIOS-X / SDS project — **not synthetic**. Raw JSON: [`data/training_series.json`](data/training_series.json),
+[`data/eval_metrics.json`](data/eval_metrics.json). Extraction script: [`docs/make_data.py`](docs/make_data.py).
 
-Preliminary training experiments are complete, but representation stability, generalization and
-computational advantage are **not yet established**. SXPL is **not** validated as a drop-in
-replacement for conventional feed-forward layers.
+中文：以下数字全部来自父项目 HELIOS-X / SDS 的真实训练/评测日志，**非编造**。原始 JSON 见上方链接。
 
-中文：目前处于实验阶段，重点是独立传播表征学习、防止有效秩与群体级坍缩、跨域耦合稳定性、
-残差学习目标、高效时空计算与 GPU 执行。已完成初步训练实验，但表征稳定性、泛化能力与计算优势
-**尚未充分验证**，**尚非**传统前馈层的即插即用替代方案。
+### 5.1 Training stability | 训练稳定性 (step 2570→2670, 100 steps)
+
+![Training stability](assets/chart_training_stability.svg)
+
+- EN: 0 OOM; 5 minor gnorm skips (16–20 vs threshold 15); gnorm otherwise 4.7–10.9; loss 1.5–1.9;
+  effective updates 2390 → 2490 (no empty-step spinning). Steady **10–16 s/step** on one RX 7900 XT.
+- 中文：0 次 OOM；5 次轻微 gnorm-skip（16–20，阈值 15），其余 4.7–10.9；loss 1.5–1.9；
+  有效更新 2390→2490（无空转）。单张 7900 XT 稳态 **10–16 秒/步**。
+
+![Step time](assets/chart_step_time.svg)
+
+### 5.2 SPL Shadow telemetry | 旁挂遥测 (side-chain, not connected to backbone output)
+
+![Shadow telemetry](assets/chart_shadow_telemetry.svg)
+
+- EN: at step 2670 coupling ρ ≈ 1.004/1.013, effective rank 102, shadow loss 0.345, `upd=100`.
+  Earlier pre-ACT run showed ρ ≈ 1.14/1.18, rank 64; ACT wiring targets this.
+- 中文：step 2670 耦合 ρ≈1.004/1.013，有效秩 102，shadow loss 0.345，upd=100。
+  此前未接 ACT 时 ρ≈1.14/1.18、秩 64；ACT 接线正是针对此问题。
+
+### 5.3 Four noise-band evaluation | 四档噪声评测
+
+![Four bands](assets/chart_eval_bands.svg)
+
+| Step | PSNR | SSIM | FID | FVD |
+|---|---|---|---|---|
+| 2470 | 5.212 | 0.2532 | 525.7 | 0.0261 |
+| 2570 | 6.948 | 0.2741 | 636.4 | 0.0157 |
+
+EN: PSNR and SSIM improved, FID regressed — this is **not** a PASS. Full honest record including
+negative results: [EXPERIMENTS.md](EXPERIMENTS.md).
+
+中文：PSNR 与 SSIM 提升，FID 变差，**不是 PASS**；含负面结果的完整记录见 EXPERIMENTS.md。
 
 ---
 
-## 6. Project Philosophy | 项目理念
+## 6. Current Status | 当前状态
 
-> Information should not merely be transformed. It should be propagated through structured relationships.
-> 信息不应仅仅被变换，更应沿着结构化关系进行传播。
+EN: Experimental. Preliminary training is complete, but representation stability, generalization
+and computational advantage are **not yet established**. SXPL is **not** a validated drop-in
+replacement for feed-forward layers.
+
+中文：实验阶段。已完成初步训练，但表征稳定性、泛化能力与计算优势**尚未充分验证**，
+**尚非**传统前馈层的即插即用替代方案。
 
 ---
 
 ## 7. Repository Governance | 仓库治理（从第一个 Commit 起）
 
-This repository is set up to establish priority and provenance from the very first commit.
+EN: (1) Authors & contributors — [AUTHORS](AUTHORS), append-only attribution;
+(2) Architecture change log — [CHANGELOG.md](CHANGELOG.md), date/reason/experiment;
+(3) Immutable releases — [RELEASE_POLICY.md](RELEASE_POLICY.md), fixes are new versions;
+(4) Experiment provenance — [EXPERIMENTS.md](EXPERIMENTS.md), real SHA-256 hashes;
+(5) Prior-art attribution — [NOTICE.md](NOTICE.md).
 
-本仓库从第一个 Commit 起即建立原创性与来源记录。
-
-1. **Authors & contributors | 作者与贡献者** — see [`AUTHORS`](AUTHORS). Every contribution is
-   attributed; do not rewrite history to erase attribution.
-2. **Architecture change log | 架构变更记录** — [`CHANGELOG.md`](CHANGELOG.md) records date,
-   reason and the corresponding experiment for every architectural change.
-3. **Immutable releases | 不可随意覆盖的 Release** — published tags/releases are immutable;
-   fixes are new versions, never overwrites. See [`RELEASE_POLICY.md`](RELEASE_POLICY.md).
-4. **Experiment provenance | 实验溯源** — [`EXPERIMENTS.md`](EXPERIMENTS.md) lists configs,
-   logs and SHA-256 of key checkpoints. Hashes are real values measured on 2026-12-08.
-5. **Prior-art attribution | 既有技术与论文归属** — [`NOTICE.md`](NOTICE.md) states what is
-   original here and what builds on published techniques. Related work is attributed, not implied.
+中文：(1) 作者与贡献者；(2) 架构变更记录（日期/原因/实验）；(3) 不可覆盖 Release，修正发新版本；
+(4) 实验溯源（真实 SHA-256）；(5) 既有技术与论文归属。
 
 ---
 
@@ -175,12 +184,28 @@ pip install torch
 python examples/minimal_example.py
 ```
 
-Verified output (CPU, torch 2.x): `output=(2, 2, 4, 4, 64) grad_ok=True step0_max_delta=0.000000`.
+EN: verified output `output=(2,2,4,4,64) grad_ok=True step0_max_delta=0.000000 params=26,963`;
+no parent-project dependency, no checkpoint or file I/O.
 
-No dependency on the parent project; no checkpoint or file I/O.
+中文：实测输出如上；不依赖父项目，不读写 ckpt。
 
 ---
 
-## 9. License | 许可
+## 9. Figures | 图片清单
 
-See [LICENSE](LICENSE). Prior art and third-party techniques are attributed in [NOTICE.md](NOTICE.md).
+| Figure | Description | 说明 |
+|---|---|---|
+| [architecture.svg](assets/architecture.svg) | Original architecture diagram | 原创架构图 |
+| [chart_dataflow.svg](assets/chart_dataflow.svg) | Dual-domain dataflow | 双域数据流 |
+| [chart_training_stability.svg](assets/chart_training_stability.svg) | Loss / gnorm from real logs | 真实 loss/gnorm |
+| [chart_shadow_telemetry.svg](assets/chart_shadow_telemetry.svg) | Shadow rank / rho | 旁挂秩/耦合 |
+| [chart_eval_bands.svg](assets/chart_eval_bands.svg) | Four noise-band PSNR | 四档 PSNR |
+| [chart_step_time.svg](assets/chart_step_time.svg) | Measured step time | 实测步速 |
+
+---
+
+## 10. License | 许可证
+
+EN: [Apache License 2.0](LICENSE) — permissive like MIT, with an explicit patent grant.
+中文：[Apache License 2.0](LICENSE)——与 MIT 类似的宽松许可，另含明确专利授权。
+Prior-art attribution | 既有技术归属: [NOTICE.md](NOTICE.md).

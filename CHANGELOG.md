@@ -7,6 +7,22 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-09 — documentation & license update (no architecture change)
+
+- **License**: CC BY 4.0 → **Apache License 2.0** (permissive like MIT, with explicit patent
+  grant). Reason: user preference for the MIT-like permissive license used across ML code.
+  许可证改为 Apache 2.0（与 MIT 类似的宽松许可，含专利授权）。
+- **Figures**: added 5 SVG charts generated from **real** logs — dataflow, training stability
+  (loss/gnorm), shadow telemetry (rank/ρ), four noise-band PSNR, measured step time.
+  Charts and their source JSON are reproducible via `docs/make_charts.py` / `docs/make_data.py`.
+  新增 5 张由真实日志生成的 SVG 图表（数据流、训练稳定性、旁挂遥测、四档评测、步速）。
+- **Data**: `data/training_series.json` and `data/eval_metrics.json` extracted from the parent
+  HELIOS-X / SDS logs; no synthetic values. 新增真实数据 JSON，非编造。
+- **README**: kept bilingual mixed layout (English first, Chinese immediately after each item)
+  per user request; added figures/data/governance sections. 保持双语混排、英文在前。
+- **Measured step time (2026-12-09)**: first step 50.19 s (cold compile), steady 10–16 s/step.
+  实测步速：首步 50.19 秒，稳态 10–16 秒/步。
+
 ## v0.1.0 — 2026-12-08 — Initial research release
 
 **Reason | 原因**: Establish priority and a verifiable provenance trail for the structured

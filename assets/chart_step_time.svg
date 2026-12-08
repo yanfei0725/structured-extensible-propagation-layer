@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="360" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">Step time | 训练步速（真实）</text>
+<text x="30" y="58" font-size="12" fill="#B92727">first step 54.99s (cold compile), steady 10-16s/step</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-08</text>
+<rect x="70" y="90" width="740" height="230" fill="#F2EBDC" stroke="#171717" stroke-width="1.5"/>
+<text x="95" y="130" font-size="14" fill="#171717">first step</text>
+<rect x="260" y="114" width="520" height="22" fill="#D3B45C"/>
+<text x="790" y="130" font-size="13" font-weight="700" fill="#171717">54.99s</text>
+<text x="95" y="200" font-size="14" fill="#171717">median</text>
+<rect x="260" y="184" width="155" height="22" fill="#D3B45C"/>
+<text x="425" y="200" font-size="13" font-weight="700" fill="#171717">12.89s</text>
+<text x="95" y="270" font-size="14" fill="#171717">steady min</text>
+<rect x="260" y="254" width="122" height="22" fill="#B92727"/>
+<text x="392" y="270" font-size="13" font-weight="700" fill="#171717">10.16s</text>
+</svg>

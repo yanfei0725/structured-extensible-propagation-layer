@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="420" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">SPL Shadow anti-collapse telemetry | 旁挂抗坍缩遥测</text>
+<text x="30" y="58" font-size="12" fill="#B92727">effective rank and coupling rho, real values from [dpl-shadow] log lines</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-08</text>
+<line x1="70" y1="80.0" x2="810" y2="80.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="84.0" font-size="10" text-anchor="end" fill="#77766F">3072.00</text>
+<line x1="70" y1="136.0" x2="810" y2="136.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="140.0" font-size="10" text-anchor="end" fill="#77766F">2457.60</text>
+<line x1="70" y1="192.0" x2="810" y2="192.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="196.0" font-size="10" text-anchor="end" fill="#77766F">1843.20</text>
+<line x1="70" y1="248.0" x2="810" y2="248.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="252.0" font-size="10" text-anchor="end" fill="#77766F">1228.80</text>
+<line x1="70" y1="304.0" x2="810" y2="304.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="308.0" font-size="10" text-anchor="end" fill="#77766F">614.40</text>
+<line x1="70" y1="360.0" x2="810" y2="360.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="364.0" font-size="10" text-anchor="end" fill="#77766F">0.00</text>
+<line x1="70" y1="360" x2="810" y2="360" stroke="#171717" stroke-width="1.5"/>
+<line x1="70" y1="80" x2="70" y2="360" stroke="#171717" stroke-width="1.5"/>
+<text x="440.0" y="382" font-size="11" text-anchor="middle" fill="#171717">step</text>
+<text x="14" y="220.0" font-size="11" fill="#171717" transform="rotate(-90 14 220.0)" text-anchor="middle">effective rank</text>
+<path d="M70.0,80.0 L152.2,80.0 L234.4,301.0 L316.7,287.1 L398.9,315.0 L481.1,340.7 L563.3,341.5 L645.6,351.6 L727.8,349.8 L810.0,350.7" fill="none" stroke="#D3B45C" stroke-width="2.5"/>
+<circle cx="70.0" cy="80.0" r="3.2" fill="#D3B45C"/>
+<circle cx="152.2" cy="80.0" r="3.2" fill="#D3B45C"/>
+<circle cx="234.4" cy="301.0" r="3.2" fill="#D3B45C"/>
+<circle cx="316.7" cy="287.1" r="3.2" fill="#D3B45C"/>
+<circle cx="398.9" cy="315.0" r="3.2" fill="#D3B45C"/>
+<circle cx="481.1" cy="340.7" r="3.2" fill="#D3B45C"/>
+<circle cx="563.3" cy="341.5" r="3.2" fill="#D3B45C"/>
+<circle cx="645.6" cy="351.6" r="3.2" fill="#D3B45C"/>
+<circle cx="727.8" cy="349.8" r="3.2" fill="#D3B45C"/>
+<circle cx="810.0" cy="350.7" r="3.2" fill="#D3B45C"/>
+<text x="816.0" y="354.7" font-size="10" fill="#D3B45C">rank</text>
+<path d="M70.0,268.9 L152.2,268.9 L234.4,268.5 L316.7,268.6 L398.9,267.9 L481.1,268.5 L563.3,268.5 L645.6,267.8 L727.8,268.7 L810.0,268.5" fill="none" stroke="#B92727" stroke-width="2.5"/>
+<circle cx="70.0" cy="268.9" r="3.2" fill="#B92727"/>
+<circle cx="152.2" cy="268.9" r="3.2" fill="#B92727"/>
+<circle cx="234.4" cy="268.5" r="3.2" fill="#B92727"/>
+<circle cx="316.7" cy="268.6" r="3.2" fill="#B92727"/>
+<circle cx="398.9" cy="267.9" r="3.2" fill="#B92727"/>
+<circle cx="481.1" cy="268.5" r="3.2" fill="#B92727"/>
+<circle cx="563.3" cy="268.5" r="3.2" fill="#B92727"/>
+<circle cx="645.6" cy="267.8" r="3.2" fill="#B92727"/>
+<circle cx="727.8" cy="268.7" r="3.2" fill="#B92727"/>
+<circle cx="810.0" cy="268.5" r="3.2" fill="#B92727"/>
+<text x="816.0" y="272.5" font-size="10" fill="#B92727">rho x1000</text>
+</svg>

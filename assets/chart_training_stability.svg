@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="420" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">Training stability | 训练稳定性</text>
+<text x="30" y="58" font-size="12" fill="#B92727">step 2570→2670, real log-derived values (11 sampled log lines)</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-08</text>
+<line x1="70" y1="80.0" x2="810" y2="80.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="84.0" font-size="10" text-anchor="end" fill="#77766F">19.95</text>
+<line x1="70" y1="136.0" x2="810" y2="136.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="140.0" font-size="10" text-anchor="end" fill="#77766F">15.96</text>
+<line x1="70" y1="192.0" x2="810" y2="192.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="196.0" font-size="10" text-anchor="end" fill="#77766F">11.97</text>
+<line x1="70" y1="248.0" x2="810" y2="248.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="252.0" font-size="10" text-anchor="end" fill="#77766F">7.98</text>
+<line x1="70" y1="304.0" x2="810" y2="304.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="308.0" font-size="10" text-anchor="end" fill="#77766F">3.99</text>
+<line x1="70" y1="360.0" x2="810" y2="360.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="364.0" font-size="10" text-anchor="end" fill="#77766F">0.00</text>
+<line x1="70" y1="360" x2="810" y2="360" stroke="#171717" stroke-width="1.5"/>
+<line x1="70" y1="80" x2="70" y2="360" stroke="#171717" stroke-width="1.5"/>
+<text x="440.0" y="382" font-size="11" text-anchor="middle" fill="#171717">step</text>
+<text x="14" y="220.0" font-size="11" fill="#171717" transform="rotate(-90 14 220.0)" text-anchor="middle">value</text>
+<path d="M70.0,334.5 L137.3,339.2 L212.0,332.9 L286.8,334.3 L361.5,334.8 L436.3,335.4 L511.0,336.5 L585.8,334.7 L660.5,334.0 L735.3,338.0 L810.0,335.1" fill="none" stroke="#B92727" stroke-width="2.5"/>
+<circle cx="70.0" cy="334.5" r="3.2" fill="#B92727"/>
+<circle cx="137.3" cy="339.2" r="3.2" fill="#B92727"/>
+<circle cx="212.0" cy="332.9" r="3.2" fill="#B92727"/>
+<circle cx="286.8" cy="334.3" r="3.2" fill="#B92727"/>
+<circle cx="361.5" cy="334.8" r="3.2" fill="#B92727"/>
+<circle cx="436.3" cy="335.4" r="3.2" fill="#B92727"/>
+<circle cx="511.0" cy="336.5" r="3.2" fill="#B92727"/>
+<circle cx="585.8" cy="334.7" r="3.2" fill="#B92727"/>
+<circle cx="660.5" cy="334.0" r="3.2" fill="#B92727"/>
+<circle cx="735.3" cy="338.0" r="3.2" fill="#B92727"/>
+<circle cx="810.0" cy="335.1" r="3.2" fill="#B92727"/>
+<text x="816.0" y="339.1" font-size="10" fill="#B92727">loss</text>
+<path d="M70.0,270.3 L137.3,293.5 L212.0,286.7 L286.8,249.3 L361.5,218.1 L436.3,255.2 L511.0,206.7 L585.8,243.1 L660.5,80.0 L735.3,273.8 L810.0,252.5" fill="none" stroke="#171717" stroke-width="2.5"/>
+<circle cx="70.0" cy="270.3" r="3.2" fill="#171717"/>
+<circle cx="137.3" cy="293.5" r="3.2" fill="#171717"/>
+<circle cx="212.0" cy="286.7" r="3.2" fill="#171717"/>
+<circle cx="286.8" cy="249.3" r="3.2" fill="#171717"/>
+<circle cx="361.5" cy="218.1" r="3.2" fill="#171717"/>
+<circle cx="436.3" cy="255.2" r="3.2" fill="#171717"/>
+<circle cx="511.0" cy="206.7" r="3.2" fill="#171717"/>
+<circle cx="585.8" cy="243.1" r="3.2" fill="#171717"/>
+<circle cx="660.5" cy="80.0" r="3.2" fill="#171717"/>
+<circle cx="735.3" cy="273.8" r="3.2" fill="#171717"/>
+<circle cx="810.0" cy="252.5" r="3.2" fill="#171717"/>
+<text x="816.0" y="256.5" font-size="10" fill="#171717">gnorm</text>
+</svg>
