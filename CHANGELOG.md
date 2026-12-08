@@ -7,6 +7,27 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-09 — optimizer & audit data (no SXPL architecture change)
+
+- **Data**: `data/optimizer_state_ab.json` — measured optimizer-state sizes and numerical
+  equivalence from the parent training stack that trains SXPL Shadow. Native Adafactor
+  45.17 MB → Adafactor8Bit 16.81 MB (save 28.36 MB, 2.69x); 20-step rel_diff 0.0000 after
+  parameter alignment. SCALE (10.95 MB) and SCALE+8bit hybrid (285.66 MB) were measured
+  negative cost/benefit and are default-off. A 20-step controlled A/B measured step-time
+  PARITY (26.31 s native vs 26.36 s 8-bit median, +0.2%) — 8-bit saves state with no
+  slowdown; the earlier 17.45 s single-sample suspicion was sampling noise.
+  All real values, no synthetic numbers.
+  新增优化器 state、数值等价与 20 步步速对照真实数据；8bit 步速实测持平（此前单点怀疑已证伪）；
+  SCALE 与混合方案实测负收益，默认关闭。
+- **Dead-parameter audit (parent)**: criterion corrected from "all-zero" to "nonzero weights
+  yet exactly unchanged across 245 real steps"; 345 tensors / 111.4 M params. The earlier
+  "645 tensors frozen by eps2" finding was **withdrawn** after real-step measurement showed
+  they all move (Adafactor relative step grows as RMS shrinks).
+  死参数口径更正；"645 张量被 eps2 钳死"结论实测证伪并撤销。
+- **Note**: these are parent-training-stack observations, not claims about SXPL itself
+  (SXPL is optimizer-agnostic). Included for full reproducibility/provenance.
+  这些是父训练栈观测，不是对 SXPL 本身的声明（SXPL 与优化器无关）。
+
 ### 2026-12-09 — documentation & license update (no architecture change)
 
 - **License**: CC BY 4.0 → **Apache License 2.0** (permissive like MIT, with explicit patent

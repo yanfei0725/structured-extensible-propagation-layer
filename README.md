@@ -149,6 +149,22 @@ negative results: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 中文：PSNR 与 SSIM 提升，FID 变差，**不是 PASS**；含负面结果的完整记录见 EXPERIMENTS.md。
 
+### 5.4 Parent training optimizer A/B | 父训练栈优化器对照
+
+EN: SXPL is optimizer-agnostic; these numbers document the parent stack that trains the
+SXPL Shadow, for reproducibility only — not an SXPL claim. Native Adafactor 45.17 MB
+optimizer state → 8-bit 16.81 MB (save 28.36 MB, 2.69x), 20-step rel_diff 0.0000 after
+parameter alignment. A controlled 20-step A/B measured step-time **PARITY**
+(26.31 s vs 26.36 s median, +0.2%) — 8-bit saves state without slowing training.
+SCALE and SCALE+8bit hybrid were measured negative cost/benefit and are default-off.
+Raw JSON: [`data/optimizer_state_ab.json`](data/optimizer_state_ab.json).
+Full record: [CHANGELOG.md](CHANGELOG.md) / [ADAFACTOR8BIT_REPORT in parent project].
+
+中文：SXPL 与优化器无关；以下仅为训练 SXPL 旁挂的父栈数据，供复现，非 SXPL 本身声明。
+原生 Adafactor 45.17 MB → 8bit 16.81 MB（省 28.36 MB，2.69x），参数对齐后 20 步
+rel_diff=0.0000。SCALE 与 SCALE+8bit 混合实测负收益，默认关闭。原始数据见
+`data/optimizer_state_ab.json`，完整记录见 CHANGELOG。
+
 ---
 
 ## 6. Current Status | 当前状态

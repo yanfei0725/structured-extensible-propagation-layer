@@ -1,0 +1,51 @@
+{
+  "source": "Parent HELIOS-X / SDS project, measured 2026-12-09 on WSL ROCm (gfx1100). Real values from optimizer-state introspection and 20-step convergence A/B; no synthetic numbers.",
+  "note": "SXPL itself is optimizer-agnostic. This data documents the parent training stack that trains SXPL Shadow; included as reproducibility/provenance, not as an SXPL claim.",
+  "environment": {
+    "gpu": "AMD RDNA3 gfx1100 (WSL ROCm wheel)",
+    "torch": "2.14 + ROCm",
+    "allocator": "native (expandable_segments off)"
+  },
+  "optimizer_state_bytes": {
+    "native_adafactor_mb": 45.17,
+    "adafactor8bit_mb": 16.81,
+    "saved_mb": 28.36,
+    "ratio": 2.69,
+    "scale_mb": 10.95,
+    "scale_note": "SCALE saves 34 MB but measured 25% slower step time -> negative cost/benefit, default off",
+    "hybrid_scale_8bit_mb": 285.66,
+    "hybrid_note": "SCALE+8bit hybrid uses 240 MB MORE than native Adafactor -> negative optimization, default off"
+  },
+  "step_time_ab_20_steps": {
+    "source": "Parent project tools/ab_a8bit_speed.py, same step2720 ckpt + same ledger copy, only variable PYRAGATE_ADAFACTOR8BIT; 20 steps each, log every 2, skip first 4 (cold start) and last (checkpoint save)",
+    "accum": 4,
+    "native_steady_median_s": 26.31,
+    "a8bit_steady_median_s": 26.36,
+    "a8bit_slower_pct": 0.2,
+    "native_steady_points_s": [36.96, 20.82, 27.85, 28.98, 24.77, 20.28],
+    "a8bit_steady_points_s": [30.1, 20.18, 27.6, 27.76, 25.12, 19.96],
+    "verdict": "PARITY - 8bit does not slow down training; single-point 17.45s from earlier 3-step smoke was sampling noise (step times swing 20-37s)",
+    "note": "Earlier suspicion of 25-67% slowdown was withdrawn after this controlled A/B."
+  },
+  "numerical_equivalence_20_steps": {
+    "config_alignment": "scale_parameter=True on both; first attempt with 8bit scale_parameter=False gave 39.6% rel_diff (parameter mismatch, NOT quantization error)",
+    "rel_diff_step1": 0.0,
+    "rel_diff_step10": 0.0,
+    "rel_diff_step20": 0.0,
+    "verdict": "bit-identical after parameter alignment"
+  },
+  "adafactor8bit_library": {
+    "name": "adafactor8bit",
+    "version": "0.4.6",
+    "source": "github.com/yanfeiwong/adafactor-8bit",
+    "rocm_caveat": "CUDA JIT kernel fails on ROCm; use_cuda_kernel=False forces pure-PyTorch fallback",
+    "parent_switch": "PYRAGATE_ADAFACTOR8BIT=1 default, =0 restores native Adafactor"
+  },
+  "dead_parameter_audit": {
+    "criterion": "nonzero weights yet exactly unchanged across 245 real training steps (NOT all-zero init)",
+    "tensors": 345,
+    "params_millions": 111.4,
+    "model_fraction": 0.031,
+    "corrected_finding": "645 tensors with RMS<eps2 are NOT frozen (Adafactor relative step lr*max(eps2,RMS)/RMS; smaller RMS -> larger relative move). Migrating them to AdamW was measured to amplify a 56.64M-param layer 6.75x over 20 steps; recommendation withdrawn."
+  }
+}
