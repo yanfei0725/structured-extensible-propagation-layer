@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| Repository | `structured-propagation-layer` |
+| Repository | `structured-extensible-propagation-layer` |
 | Project type | Experimental Neural Architecture / 实验性神经网络架构 |
 | Status | Experimental / 实验阶段 — **not** validated as a drop-in FFN replacement |
 | First commit | 2026-12-08 |
