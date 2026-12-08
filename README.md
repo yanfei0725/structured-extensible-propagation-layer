@@ -14,8 +14,6 @@
 | License | Apache License 2.0 / Apache 2.0 许可证 |
 | Name history | DPL → SPL → **SXPL** (2026-12-08), see [CHANGELOG](CHANGELOG.md) |
 
-English first, Chinese immediately after, throughout. 全文英文在前、中文紧随其后。
-
 ---
 
 ## 0. Why SXPL | 为什么叫 SXPL
