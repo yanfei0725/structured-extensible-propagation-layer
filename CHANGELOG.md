@@ -7,6 +7,32 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-09 — SXPL replaces backbone FFN + NSPH-V objective (parent stack; SXPL core unchanged)
+
+- **SXPL as FFN replacement**: the parent backbone's HG-ConvGLU FFN slots were replaced by
+  `_SXPLFFN` (wraps the same SXPL/DPL core, `needs_grid=True`, step-0 identity via zero-init
+  output). Four full-rank `[D,D]` projections in the core were refactored to low-rank
+  `[D,r]->[r,D]` (r=128), keeping step-0 identity and cutting activation memory.
+  Measured on the real training config: 3.521B -> 1.758B params (-50.1%); a 2-step resume
+  smoke from the prior checkpoint ran 0 OOM / 0 NaN at 16.1-16.5 GB peak. Default-on with
+  rollback switches (`--no-sxpl-ffn`, scope, out-rank, checkpoint).
+  SXPL 低秩替换主干 FFN：参数实测砍半，2 步续训冒烟 0 OOM，默认开+多层回滚。
+- **NSPH-V loss + f-loss**: unified objective = scale-normalized target (target-only EMA,
+  8 sigma bins) -> Pseudo-Huber -> bounded SNR weight; plus focal log-frequency loss
+  (arXiv:2609.02748 Eq.3) on x0-hat per frame. No parameterization switch (kept v-pred).
+  Strict 20-step single-variable A/B (identical sigma sequence, 11 log points, median of 9):
+  gnorm 10.196 -> 8.556 (-16.1%), cos 0.7131 -> 0.7112 (not degraded), step time parity
+  (11.15s -> 11.06s), peak memory unchanged, 0 OOM/NaN/skipped in both. Loss values are
+  NOT cross-comparable (different metric); 20 steps does not prove final quality.
+  Full data: `data/nsp_hv_ab.json`; figures (same Constructivist style, bilingual):
+  `assets/chart_ab_gnorm.svg`, `assets/chart_noise_adaptation.svg`.
+  NSPH-V + f-loss：严格 20 步唯一变量 A/B，梯度下降 16%、预测未退化、步速显存无代价；
+  收益（画质/语义）未证实，需长训与看图。
+- **Semantic status (honest)**: counterfactual test (change text only) at step2877 still shows
+  ~0.77% response; the low-rank output gates of SXPL FFN are near-zero after 2 steps
+  (max weight ~2.4e-7), i.e. the residual path has not opened yet. Not a claim that semantics
+  are solved. 语义未通，输出门 2 步尚未学开，需长训再测。
+
 ### 2026-12-09 — Adafactor8Bit library tuning audit (parent stack, no SXPL change)
 
 - Audited all tuning knobs in `adafactor8bit` 0.4.6 against source + real measurement.

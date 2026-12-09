@@ -174,12 +174,22 @@ min_8bit_size=4096（库默认）比 0 再省 7% state；stochastic_round_writeb
 
 ## 6. Current Status | 当前状态
 
-EN: Experimental. Preliminary training is complete, but representation stability, generalization
-and computational advantage are **not yet established**. SXPL is **not** a validated drop-in
-replacement for feed-forward layers.
+EN: Experimental. SXPL has been wired into the parent backbone as a low-rank FFN replacement
+(step-0 identity, parameter count cut 50.1% measured on the real training config, 2-step resume
+smoke 0 OOM/0 NaN). A strict 20-step single-variable A/B on the new training objective
+(NSPH-V + focal log-frequency loss) measured gradient norm -16.1% with prediction quality and
+step time unchanged (`data/nsp_hv_ab.json`). **However** representation stability, generation
+quality and generalization are **not yet established**: counterfactual text intervention still
+shows ~0.77% response and the residual output gates remain near-zero after only 2 steps.
+SXPL is **not** a validated drop-in replacement for feed-forward layers; long-run training and
+human visual review are required before any quality claim.
 
-中文：实验阶段。已完成初步训练，但表征稳定性、泛化能力与计算优势**尚未充分验证**，
-**尚非**传统前馈层的即插即用替代方案。
+中文：实验阶段。SXPL 已作为低秩 FFN 替换接入父训练主干（step0 恒等，真实配置参数实测砍半
+50.1%，2 步续训冒烟 0 OOM/0 NaN）。新训练目标（NSPH-V + 焦点对数频率损失）的严格 20 步
+唯一变量 A/B 实测梯度范数降 16.1%，预测质量与步速不变（`data/nsp_hv_ab.json`）。**但**
+表征稳定性、生成质量与泛化能力**尚未验证**：文本反事实干预响应仍仅约 0.77%，且仅 2 步
+训练后残差输出门仍接近零。**尚非**已验证的前馈层即插即用替代方案；宣告质量提升前仍需
+长训与人工看图。
 
 ---
 
@@ -220,6 +230,8 @@ no parent-project dependency, no checkpoint or file I/O.
 | [chart_shadow_telemetry.svg](assets/chart_shadow_telemetry.svg) | Shadow rank / rho | 旁挂秩/耦合 |
 | [chart_eval_bands.svg](assets/chart_eval_bands.svg) | Four noise-band PSNR | 四档 PSNR |
 | [chart_step_time.svg](assets/chart_step_time.svg) | Measured step time | 实测步速 |
+| [chart_ab_gnorm.svg](assets/chart_ab_gnorm.svg) | 20-step A/B: gradient norm, new objective vs rollback | 20 步 A/B 梯度范数对比 |
+| [chart_noise_adaptation.svg](assets/chart_noise_adaptation.svg) | SNR weight and Pseudo-Huber at high vs low noise | 高低噪声下 SNR 权重与 Huber 值 |
 
 ---
 

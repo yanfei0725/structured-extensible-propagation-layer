@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="420" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">Noise adaptation | 噪声自适应机制</text>
+<text x="30" y="58" font-size="12" fill="#B92727">SNR weight w(t) and Pseudo-Huber value at high vs low noise (measured)</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-09</text>
+<rect x="70" y="80" width="740" height="280" fill="#F2EBDC" stroke="#171717" stroke-width="1.5"/>
+<text x="95" y="140" font-size="14" font-weight="700" fill="#171717">high noise  sigma ~ 0.899</text>
+<rect x="360" y="122" width="335" height="26" fill="#B92727"/>
+<text x="705" y="140" font-size="13" fill="#171717">w(t) = 0.799</text>
+<rect x="360" y="154" width="172" height="20" fill="#D3B45C"/>
+<text x="542" y="170" font-size="12" fill="#171717">Huber = 0.144</text>
+<text x="95" y="250" font-size="14" font-weight="700" fill="#171717">low noise   sigma ~ 0.200</text>
+<rect x="360" y="232" width="135" height="26" fill="#B92727"/>
+<text x="505" y="250" font-size="13" fill="#171717">w(t) = 0.323</text>
+<rect x="360" y="264" width="319" height="20" fill="#D3B45C"/>
+<text x="689" y="280" font-size="12" fill="#171717">Huber = 0.266</text>
+<text x="95" y="350" font-size="12" fill="#77766F">Red = SNR weight (higher at high sigma); gold = Pseudo-Huber value (lower at high sigma). Scale EMA 1.347 -> 1.376 over training, persisted in checkpoint.</text>
+</svg>

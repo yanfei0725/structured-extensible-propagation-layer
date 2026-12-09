@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<rect width="880" height="420" fill="#E8DFCA"/>
+<text x="30" y="38" font-size="19" font-weight="700" fill="#171717">NSPH-V A/B: gradient norm | 梯度范数对照</text>
+<text x="30" y="58" font-size="12" fill="#B92727">20-step single-variable A/B, identical sigma sequence, 11 logged points</text>
+<text x="856" y="38" font-size="10" text-anchor="end" fill="#77766F">SXPL · real data · 2026-12-09</text>
+<line x1="70" y1="80.0" x2="810" y2="80.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="84.0" font-size="10" text-anchor="end" fill="#77766F">18.0</text>
+<line x1="70" y1="136.0" x2="810" y2="136.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="140.0" font-size="10" text-anchor="end" fill="#77766F">14.4</text>
+<line x1="70" y1="192.0" x2="810" y2="192.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="196.0" font-size="10" text-anchor="end" fill="#77766F">10.8</text>
+<line x1="70" y1="248.0" x2="810" y2="248.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="252.0" font-size="10" text-anchor="end" fill="#77766F">7.2</text>
+<line x1="70" y1="304.0" x2="810" y2="304.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="308.0" font-size="10" text-anchor="end" fill="#77766F">3.6</text>
+<line x1="70" y1="360.0" x2="810" y2="360.0" stroke="#B9AF98" stroke-width="1" opacity="0.5"/>
+<text x="62" y="364.0" font-size="10" text-anchor="end" fill="#77766F">0.0</text>
+<line x1="70" y1="360" x2="810" y2="360" stroke="#171717" stroke-width="1.5"/>
+<line x1="70" y1="80" x2="70" y2="360" stroke="#171717" stroke-width="1.5"/>
+<text x="440.0" y="382" font-size="11" text-anchor="middle" fill="#171717">training step</text>
+<text x="14" y="220.0" font-size="11" fill="#171717" transform="rotate(-90 14 220.0)" text-anchor="middle">gnorm</text>
+<path d="M70.0,346.6 L147.9,226.9 L225.8,266.0 L303.7,158.4 L381.6,291.5 L459.5,223.1 L537.4,329.2 L615.3,195.4 L693.2,196.9 L771.1,338.8 L810.0,345.1" fill="none" stroke="#B92727" stroke-width="2.5"/>
+<circle cx="70.0" cy="346.6" r="3.2" fill="#B92727"/>
+<circle cx="147.9" cy="226.9" r="3.2" fill="#B92727"/>
+<circle cx="225.8" cy="266.0" r="3.2" fill="#B92727"/>
+<circle cx="303.7" cy="158.4" r="3.2" fill="#B92727"/>
+<circle cx="381.6" cy="291.5" r="3.2" fill="#B92727"/>
+<circle cx="459.5" cy="223.1" r="3.2" fill="#B92727"/>
+<circle cx="537.4" cy="329.2" r="3.2" fill="#B92727"/>
+<circle cx="615.3" cy="195.4" r="3.2" fill="#B92727"/>
+<circle cx="693.2" cy="196.9" r="3.2" fill="#B92727"/>
+<circle cx="771.1" cy="338.8" r="3.2" fill="#B92727"/>
+<circle cx="810.0" cy="345.1" r="3.2" fill="#B92727"/>
+<text x="816.0" y="349.1" font-size="10" fill="#B92727">A: NSPH-V + f-loss</text>
+<path d="M70.0,298.2 L147.9,158.7 L225.8,316.9 L303.7,106.9 L381.6,102.6 L459.5,201.4 L537.4,225.0 L615.3,233.1 L693.2,186.0 L771.1,319.9 L810.0,301.4" fill="none" stroke="#171717" stroke-width="2.5" stroke-dasharray="7,4"/>
+<circle cx="70.0" cy="298.2" r="3.2" fill="#171717"/>
+<circle cx="147.9" cy="158.7" r="3.2" fill="#171717"/>
+<circle cx="225.8" cy="316.9" r="3.2" fill="#171717"/>
+<circle cx="303.7" cy="106.9" r="3.2" fill="#171717"/>
+<circle cx="381.6" cy="102.6" r="3.2" fill="#171717"/>
+<circle cx="459.5" cy="201.4" r="3.2" fill="#171717"/>
+<circle cx="537.4" cy="225.0" r="3.2" fill="#171717"/>
+<circle cx="615.3" cy="233.1" r="3.2" fill="#171717"/>
+<circle cx="693.2" cy="186.0" r="3.2" fill="#171717"/>
+<circle cx="771.1" cy="319.9" r="3.2" fill="#171717"/>
+<circle cx="810.0" cy="301.4" r="3.2" fill="#171717"/>
+<text x="816.0" y="305.4" font-size="10" fill="#171717">B: rollback</text>
+<text x="80" y="392" font-size="12" fill="#171717">Steady-state median (9 pts): A 8.556 vs B 10.196 = -16.1% gnorm; cos 0.7112 vs 0.7131 (not degraded).</text>
+</svg>
