@@ -80,6 +80,24 @@ from the parent HELIOS-X / SDS project (local path omitted). No synthetic values
 | `tools/selftest_dpl_shadow.py` | `4051686291f4892de89bbcbf3340866c17a915a74c83b45c1211627ae061f775` |
 | `tools/selftest_dpl_x.py` | `de97df210e16dda29bfc8d94ab0e38d3d54e6993ac4dea1ecddedcea1f5d00d4` |
 
+## EXP-20261211-01 — Frontier-loss figures + production reference snapshot
+
+- **What | 内容**: regenerate three loss A/B figures from the real `data/nsp_hv_ab.json`
+  (no synthetic values) and snapshot production-tree FFN / loss source files as SHA-256-verified
+  reference copies. 用真实 A/B 数据重绘三张 loss 图，并把生产树 FFN/loss 源码按哈希快照为对照副本。
+- **Result | 结果**: **PASS** — three SVGs generated and XML-validated; four reference `.py`
+  files copied with source hashes listed below; `src/` library untouched, selftests still valid.
+- **Reproduce | 复现**: `python docs/make_loss_ab_charts.py` (regenerates the three figures).
+- **Source hashes (SHA-256, verified at copy time 2026-12-11) | 复制时校验**:
+
+| File | SHA-256 |
+|---|---|
+| `reference/dpl_production.py` (= prod `model/dpl.py`) | `5691d6b956864da46ae4b554d4b6e2cfd5b4e223d6caf82eddc6cb8246a6eb8f` |
+| `reference/multi_core.py` | `9ac8574f545233ffbb8b653591ba82b460f7226aaa716052b8255bed44258f8a` |
+| `reference/plx.py` | `408a3cfe4070cf35f39ecf0ca05700cf47bbdb5bee93c5e3d3d57319858ad1d2` |
+| `reference/x0_fourier_band_loss.py` | `bc587e7d247ff380bcd95f764fd9f0ab400530cef83323510fdb10e3de2933e9` |
+| `data/nsp_hv_ab.json` (figure source) | `10c51563714de932b9349dff82269bde2f35cccd2a5f67d9e5749945718803ef` |
+
 ## Negative results | 负面结果（如实记录）
 
 - Triton folding of DWConv→out Linear: measured **13.4× slower** than native MIOpen/hipBLAS
@@ -89,3 +107,15 @@ from the parent HELIOS-X / SDS project (local path omitted). No synthetic values
   einsum 仅占 5%，融合无收益。
 - BSA sparse attention: negative wall-clock on this GPU; parent project uses full attention +
   Triton FA2. SXPL does not depend on either.
+- **Three independent attempts to cut peak memory by removing intermediate tensors all
+  measured ZERO peak gain**: (1) J19 gate/detail in-place fusion 1002.8→1002.8 MiB;
+  (2) J19 local checkpoint moved peak to backward (866.8 forward / 914.6 backward vs 898.8
+  baseline); (3) SDF coupling `addcmul_` fusion 673.4→673.7 MiB (gradients still equivalent:
+  7.45e-09 on x, 7.63e-06 on params). Conclusion: peak comes from full-size activation
+  co-residency + allocator, not any single intermediate tensor. Do not re-run this class of
+  optimization without a custom kernel. 三次"省中间张量"优化均零收益，峰值来自全尺寸激活共存。
+- **PL-X non-zero-start (found and fixed before wiring)**: raw `PLXBlock` output had
+  `||PLX(x)-x||/||x|| = 1.0` and damping ≈0.496 — wiring it as-is would have overwritten two
+  backbone blocks with noise and destroyed the step50 checkpoint. A `tanh(out_gate)` zero-init
+  gate was added; measured step-0 `|PLX(x)|max=0.0`, rollback gate restored non-identity 0.044.
+  PL-X 原实现非零起步，直接接会毁 ckpt；已加零起步门修复。

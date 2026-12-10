@@ -7,6 +7,40 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-11 — FFN-slot documentation, frequency clarification, frontier-loss figures, production reference
+
+- **Docs (README §2b)**: documented the four additive FFN-slot components in the production
+  backbone — SXPL/DPLCore (6.425 M/block), SwiGLU low-rank backfill (+18.87 M, all 16 blocks),
+  ParallelMultiCore (every 4 blocks), PL-X four components (every 8 blocks, default-on with
+  zero-init gate since this date), plus R2 joint J15/18/19/23 (every 4 blocks). Each has an
+  explicit rollback switch. Rationale recorded honestly: SXPL is same-dimensional propagation
+  with `no_ffn_expansion`, so the 4× FFN's feed-forward capacity had to be backfilled.
+  README §2b 记录生产主干 FFN 槽位的四个叠加组件及各自回滚开关，并诚实说明回填动因。
+- **Docs (README §2c)**: clarified the frequency claim — the generation backbone uses
+  DCT / WPT / LWT (`SAKIKO_SPECTRUM_BACKEND=wpt` default), J19 was switched FFT→DCT, and the
+  `fft` branches are opt-in fallbacks. One precise exception: the optional **f-loss training
+  objective** computes a per-frame 2-D FFT; claiming "no FFT anywhere" would be false.
+  频域口径澄清：生成主干无 FFT，可选 f-loss 训练目标含一个 2D FFT，精确区分两者。
+- **PL-X wiring (parent stack)**: `PYRAGATE_PLX_EVERY` default 0→8 after discovering the
+  `plx.py` docstring said "default on" while `sakiko.py` defaulted off. Found that PL-X is
+  *not* zero-start (`||PLX(x)-x||/||x||=1.0`), so a `tanh(out_gate)` zero-init gate was added
+  before enabling: measured step-0 `|PLX(x)|max=0.0`, gate grad 8.7e-05 (learnable),
+  rollback `PYRAGATE_PLX_ZEROSTART=0`. Known cost: ~21% slower steps, no end-to-end A/B yet.
+  发现 PL-X 非零起步会破坏 ckpt，加零起步门后接入；已知慢 21%，无端到端 A/B。
+- **Figures**: added `docs/make_loss_ab_charts.py` + three SVG charts generated **only** from
+  the real `data/nsp_hv_ab.json` (per-step gnorm A/B, steady-state summary, noise adaptation).
+  Added README §5.5 "Frontier training objectives" with the strict 20-step A/B numbers and the
+  verbatim honest boundaries (loss values not cross-comparable; 20 steps is transient).
+  新增可复现绘图脚本与三张真实数据图；前沿训练目标章节保留原样诚实边界。
+- **`reference/`**: SHA-256-verified verbatim copies of production `dpl.py` (→
+  `dpl_production.py`), `multi_core.py`, `plx.py`, `x0_fourier_band_loss.py`, with a mapping
+  README. Reference only; `src/` untouched so the runnable library and its selftests stay valid.
+  生产树源码原样对照副本（校验哈希），仅参考；`src/` 未改动，库与自测保持可用。
+- **No architecture claim**: three separate attempts (FUSE, J19 checkpoint, SDF coupling
+  fusion) all measured zero peak-memory gain; generation quality remains unvalidated
+  (step54, mosaic frames). This commit is documentation/provenance, not a quality claim.
+  本次为文档与溯源更新，不宣称架构收益或生成质量。
+
 ### 2026-12-09 — SXPL replaces backbone FFN + NSPH-V objective (parent stack; SXPL core unchanged)
 
 - **SXPL as FFN replacement**: the parent backbone's HG-ConvGLU FFN slots were replaced by

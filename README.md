@@ -84,6 +84,73 @@ Full math | 完整数学定义: [docs/MATH.md](docs/MATH.md).
 
 ---
 
+## 2b. Where SXPL sits: the production FFN slot | SXPL 在 FFN 槽位的位置
+
+EN: In the parent backbone (`UViTBlock`, dim=3072) the original 4×-expanded SwiGLU FFN
+(75.553 M params/block) is replaced by `_SXPLFFN` (`ffn_type=sxpl`). Because SXPL is
+**same-dimensional structured propagation** (`DPLConfig.no_ffn_expansion = True`), it drops
+the feed-forward capacity: one block's FFN falls 75.553 M → 6.425 M, flipping the block's
+FFN:attn ratio from 2:1 to 1:6. Four backfill components were added so the model is not
+structurally under-capacitated. They are **additive, not alternatives**:
+
+中文：在生产主干（`UViTBlock`，dim=3072）里，原来的 4× 扩张 SwiGLU FFN（每块 75.553 M 参数）
+被 `_SXPLFFN`（`ffn_type=sxpl`）替换。由于 SXPL 是**同维结构化传播**
+（`DPLConfig.no_ffn_expansion = True`），前馈容量被抽掉：单块 FFN 从 75.553 M 掉到 6.425 M，
+块内 FFN:attn 从 2:1 反转成 1:6。为补回容量加了四个回填组件，它们是**叠加关系，不是二选一**：
+
+| # | Component | Params / placement | Forward contribution | Rollback | 组件 |
+|---|---|---|---|---|---|
+| 0 | **SXPL / DPLCore** | 6.425 M per block, all 16 blocks | `y = core(x, grid)` (spatial + functional ripple → bounded coupling → state update) | `ffn_type=hg/swiglu` | 主体，每块 6.425 M，16 块全挂 |
+| 1 | **SwiGLU low-rank backfill** | +18.87 M/block, `h=hidden×0.25=2048`, all 16 blocks | `y = y + exp_up(silu(exp_gate(x))·exp_down(x))` | `PYRAGATE_SXPL_FFN_EXPAND=0` | FFN 容量回填①，全 16 块 |
+| 2 | **ParallelMultiCore** | every 4 blocks (≈4 of 16), `rank=1024/out_rank=768` | `y = y + W_o[αA(H)+βB(H)+γC(H)]` | `PYRAGATE_MULTICORE_EVERY=0` or `PYRAGATE_SXPL_FFN_CORE=swiglu` | 论文三核并行，每 4 块 1 个 |
+| 3 | **R2 joint J15/18/19/23** | every 4 blocks | four zero-init residual operators; J19 = frequency-aware detail reconstruction | `PYRAGATE_R2_JOINT_EVERY=0` / per-op `PYRAGATE_Jxx=0` | 联合残差旁路，每 4 块 1 个 |
+| 4 | **PL-X four components** | every 8 blocks (2 of 16), 2.17 M each, default-on since 2026-12-11 with zero-init gate | `y = y + tanh(out_gate)·damping·(multi_rate + cross_mem + rank_expand)` | `PYRAGATE_PLX_EVERY=0` / `PYRAGATE_PLX=0` | 多速率状态/跨深度记忆/自适应阻尼/选择性容量 |
+
+Notes | 说明:
+- All four additions are **zero-start identity** at step 0 — the parent checkpoint is not
+  perturbed on load. Measured: PL-X `|PLX(x)|max = 0.0` with the zero-init gate;
+  rollback `PYRAGATE_PLX_ZEROSTART=0` restores the old non-identity behavior.
+  四个组件 step 0 全部恒等起步，加载父 ckpt 不扰动输出。PL-X 零起步门实测 `|PLX(x)|max=0.0`。
+- `PYRAGATE_SXPL_FFN_SCOPE=full` (default) puts SXPL in all 16 enc/dec blocks; `sds` keeps
+  enc/dec on HG and applies SXPL only to the SDS core.
+  `PYRAGATE_SXPL_FFN_SCOPE=full`（默认）让 16 个 enc/dec 块全走 SXPL；`sds` 则让 enc/dec 保留 HG。
+- Production source for these components: [`reference/`](reference/README.md).
+  生产版源码见 `reference/`。
+- **Honest cost**: PL-X adds ~21% step time on the parent stack (4.34 M new params entering
+  optimizer + group scan; the operator itself is only 1.64 ms/block). Default-on was a
+  user decision, not a measured speed win. No end-to-end 20-step A/B has been run on it.
+  **诚实代价**：PL-X 让父栈步速慢约 21%（434 万新参数进 optimizer + 分组扫描，算子本身仅 1.64 ms/块）。
+  默认开是用户决定，不是实测提速；尚未跑端到端 20 步 A/B。
+
+---
+
+## 2c. Frequency representation: no FFT in the generation path | 频域表征：生成路径没有 FFT
+
+EN: The backbone's frequency-domain **representation** uses DCT / WPT / LWT, **not FFT**:
+- `SAKIKO_SPECTRUM_BACKEND` defaults to `wpt`; the `fft` branches in `fft_shared.py` and
+  `freq_router.py` are opt-in fallbacks and are **not executed** by default.
+- The formerly-FFT residual J19 was switched to 1-D DCT-II (`dct1_seq`) on 2026-12-11 at
+  the user's request; `PYRAGATE_J19_SIGNAL=fft` restores the old path for A/B only.
+- Spatial/time-band losses use wavelet (`wavelet_loss.py`) and DCT-WPT variants
+  (`fsdtcwpt.py`, `dtcwpt_opt.py`).
+
+中文：主干的频域**表征**用 DCT / WPT / LWT，**不用 FFT**：
+- `SAKIKO_SPECTRUM_BACKEND` 默认 `wpt`；`fft_shared.py` / `freq_router.py` 里的 FFT 分支是显式
+  回退路径，默认**不执行**。
+- 原先用 FFT 的 J19 残差在 2026-12-11 按用户要求改成 1D DCT-II（`dct1_seq`）；
+  `PYRAGATE_J19_SIGNAL=fft` 仅供 A/B 回滚。
+- 空间/频带损失用小波（`wavelet_loss.py`）与 DCT-WPT 变体（`fsdtcwpt.py`、`dtcwpt_opt.py`）。
+
+**One precise exception | 一个精确例外**: the *training objective* focal log-frequency loss
+(`f_loss`, `reference/x0_fourier_band_loss.py`) computes a per-frame 2-D FFT of `x0_hat` vs
+`x0`. That is a **loss term**, not a generation-path representation, and it is opt-in via
+`--f-loss-weight`. So the accurate claim is: **the generation backbone has no FFT; the
+optional frequency loss uses a 2-D FFT.** Saying "the project uses no FFT at all" would be
+false. 焦点对数频率损失是**训练损失项**，不是生成路径；准确说法是"生成主干无 FFT，可选频率损失含
+一个 2D FFT"。
+
+---
+
 ## 3. Design Principles | 设计原则
 
 | English | 中文 |
@@ -170,6 +237,41 @@ min_8bit_size=4096（库默认）比 0 再省 7% state；stochastic_round_writeb
 （破坏逐位等价，但能让 bf16 亚间隔更新累积）。原始数据见 `data/optimizer_state_ab.json`，
 完整记录见 CHANGELOG。
 
+### 5.5 Frontier training objectives | 前沿训练目标（本仓库方法学重点）
+
+EN: The parent stack ships several research-grade objectives. All are **default-on with
+explicit rollback flags** (no silent enable). The headline result is a strict **20-step
+single-variable A/B** on NSPH-V + focal log-frequency loss: identical checkpoint, seed,
+data ledger, sigma sequence, micro-batch and accum; the **only** changed variable is the
+loss objective. Sigma sequences were verified identical at all 11 logged points.
+
+中文：父训练栈带若干研究级训练目标，全部**默认开且带显式回滚开关**（杜绝静默启用）。
+核心结果是 NSPH-V + 焦点对数频率损失的**严格 20 步单变量 A/B**：同 ckpt、同 seed、同账本、
+同 sigma 序列、同 micro-batch/accum，**唯一变量是 loss 目标**；11 个打点的 sigma 序列逐点核对一致。
+
+| Objective | Mechanism | Measured effect | 机制 | 实测效果 |
+|---|---|---|---|---|
+| **NSPH-V** (Noise-Scaled Pseudo-Huber V-Loss) | scale `s(t)=sqrt(EMA[mean(v*²) | σ bin])` from **target only**, 8 bins decay .99; residual `r=(vθ−v*)/s`; Pseudo-Huber `δ²(√(1+(r/δ)²)−1)`, δ=1; noise weight `w(t)=clip(γ/(SNR+γ),.25,1)` | steady gnorm **8.556 vs 10.196 = −16.1%**; cos 0.7112 vs 0.7131 (parity); step time 11.06 vs 11.15 s (parity) | 按 σ 桶用 target 统计尺度、对归一化残差用 Pseudo-Huber、按 SNR 加权 | 稳态梯度范数降 16.1%，预测余弦/步速持平 |
+| **f-loss** (Focal Log-Frequency, arXiv:2609.02748) | per-frame 2-D FFT of `x0_hat` vs `x0`; `L_f=Σ (1/max(σ,.1)²)·(e/max(e).detach())·log(1+e)`, `e=\|F_pred−F_target\|`, weight .1 | included in the A/B above; high-frequency structure emphasis | 对数频域焦点加权，强调高频结构 | 并入上述 A/B |
+| **Soft-Min-SNR** | softens the low-noise weighting floor | part of the current recipe | 软化低噪区权重下界 | 当前配方组成 |
+| **Skip/route auto-downgrade** | NAN-HALT + skip/route degrade on instability | 0 OOM / 0 NaN / 0 skipped in both A/B arms | 前向 NaN 清洗 + 异常自动降级 | 两臂均 0 异常 |
+
+![Per-step grad norm A/B](assets/chart_loss_ab_gnorm_steps.svg)
+![Steady-state A/B summary](assets/chart_loss_ab_steady.svg)
+![Noise adaptation](assets/chart_loss_noise_adapt.svg)
+
+**Honest boundaries | 诚实边界** (verbatim from the A/B data):
+- Loss values are **not comparable across groups** — NSPH-V changes the metric definition,
+  so "loss went down" is not a valid claim. Only gnorm/cos/step-time are comparable.
+  loss 数值跨组不可比，不能宣称"loss 降了"。
+- 20 steps is transient: it does **not** prove better final quality or convergence speed.
+  20 步是瞬态，不证明最终质量或收敛速度更好。
+- The gnorm reduction is causal (single variable) but its effect on final convergence is unproven.
+  梯度范数下降是因果成立的，但对最终收敛的影响未证实。
+- Raw data: [`data/nsp_hv_ab.json`](data/nsp_hv_ab.json). Figures regenerated from that file by
+  [`docs/make_loss_ab_charts.py`](docs/make_loss_ab_charts.py) — no synthetic numbers.
+  原始数据与可复现绘图脚本如上，无编造数值。
+
 ---
 
 ## 6. Current Status | 当前状态
@@ -190,6 +292,18 @@ human visual review are required before any quality claim.
 表征稳定性、生成质量与泛化能力**尚未验证**：文本反事实干预响应仍仅约 0.77%，且仅 2 步
 训练后残差输出门仍接近零。**尚非**已验证的前馈层即插即用替代方案；宣告质量提升前仍需
 长训与人工看图。
+
+2026-12-11 update | 更新：
+- Backbone is now 2,615,125,364 params (2.615B) at step 54; the HELIOS-X line max checkpoint is
+  `backbone_step54.pt`. Sampled frames are still colored mosaic — **chain works, capability not learned**.
+  主干现为 2,615,125,364 参数，最高 step54；采样首帧仍是彩色马赛克——链路通、能力未学到。
+- FFN slot now has four additive components (§2b); PL-X default-on with a zero-init gate (measured
+  step-0 `|PLX(x)|max=0`). 频域主干无 FFT（§2c）；J19 已 FFT→DCT。
+- Three separate attempts to cut peak memory by removing intermediate tensors (FUSE, J19
+  checkpoint, SDF coupling fusion) all measured **zero peak-memory gain**; the bottleneck is
+  full-size activation co-residency, not any single intermediate. See `reference/` + parent handoff.
+  三次"省中间张量"尝试实测均零收益；峰值来自全尺寸激活在线共存，非单个中间张量。
+- Generation quality / flicker / identity / motion are **not validated**. 画质/闪烁/身份/运动均未验收。
 
 ---
 
@@ -232,6 +346,24 @@ no parent-project dependency, no checkpoint or file I/O.
 | [chart_step_time.svg](assets/chart_step_time.svg) | Measured step time | 实测步速 |
 | [chart_ab_gnorm.svg](assets/chart_ab_gnorm.svg) | 20-step A/B: gradient norm, new objective vs rollback | 20 步 A/B 梯度范数对比 |
 | [chart_noise_adaptation.svg](assets/chart_noise_adaptation.svg) | SNR weight and Pseudo-Huber at high vs low noise | 高低噪声下 SNR 权重与 Huber 值 |
+| [chart_loss_ab_gnorm_steps.svg](assets/chart_loss_ab_gnorm_steps.svg) | Per-step gnorm A/B over 11 real logged points | 11 个真实打点的逐步梯度范数 A/B |
+| [chart_loss_ab_steady.svg](assets/chart_loss_ab_steady.svg) | Steady-state gnorm / cos / step-time comparison | 稳态梯度范数/余弦/步速对照 |
+| [chart_loss_noise_adapt.svg](assets/chart_loss_noise_adapt.svg) | Noise-adaptive w(t) and Huber at σ=0.899 vs 0.200 | 高低噪声下自适应权重与 Huber 值 |
+
+All three new figures are generated from [`data/nsp_hv_ab.json`](data/nsp_hv_ab.json) by
+[`docs/make_loss_ab_charts.py`](docs/make_loss_ab_charts.py); no synthetic values.
+三张新图均由真实数据脚本生成，无编造数值。
+
+---
+
+## 11. Source Layout | 源码布局
+
+- `src/` — the runnable, self-contained SXPL library (imported by selftests and the minimal example).
+  可运行的自包含 SXPL 库（selftest 与最小示例从此处导入）。
+- [`reference/`](reference/README.md) — verbatim production-tree files with SHA-256 verified on copy:
+  `dpl_production.py` (= production `dpl.py`, the `DPLCore` counterpart of `src/sxpl_core.py`),
+  `multi_core.py`, `plx.py`, `x0_fourier_band_loss.py`. **Reference only — not imported by `src/`.**
+  生产树原样对照文件（复制时校验 SHA-256），仅供阅读，不被 `src/` 导入。
 
 ---
 
