@@ -98,6 +98,50 @@ from the parent HELIOS-X / SDS project (local path omitted). No synthetic values
 | `reference/x0_fourier_band_loss.py` | `bc587e7d247ff380bcd95f764fd9f0ab400530cef83323510fdb10e3de2933e9` |
 | `data/nsp_hv_ab.json` (figure source) | `10c51563714de932b9349dff82269bde2f35cccd2a5f67d9e5749945718803ef` |
 
+## EXP-20261212-01 — Optimizer extracted to SNOR + execution-path A/B (parent stack)
+
+- **What | 内容**: two things measured on the real 3.49B full-width backbone, both with the
+  optimizer / execution path as the **only** variable (same checkpoint, seed, shape, micro-batch,
+  accum, sigma sequence; interior-step median; two orders).
+  在真实 3.49B 满宽主干上两项实测，唯一变量分别为优化器与执行路径。
+- **Part A — optimizer**: native `torch.optim.Adafactor` vs SNOR (BLAPO formula).
+
+  | Order | Adafactor | SNOR (BLAPO) | Delta | Peak |
+  |---|---|---|---|---|
+  | 1 | 3.251 s/step | 1.632 s/step | -49.8% | 18.41 → 12.89 GB |
+  | 2 (clean) | 3.343 s/step | 1.741 s/step | -47.9% | 18.41 → 12.86 GB |
+
+  Loss max abs difference 0.0002 over 18 logged points. Real WAN2.2 TI2V-5B teacher (5.0B params,
+  real fwd+bwd, 24 steps, double order): -81.3% / -79.8%. The optimizer now ships as its own
+  repository — [GitHub](https://github.com/yanfei0725/SNOR-Native-GPU-Optimizer) /
+  [HuggingFace](https://huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer). Raw JSON lives there
+  (`data/ab_blapo_final_20261212.json`, `data/ab_wan22_5b_teacher_20261212.json`).
+  优化器：满宽 -49.8%/-47.9%，5B 教师 -81.3%/-79.8%；已独立成仓，原始 JSON 随之迁出。
+- **Part B — execution path**: operator-basis batch alignment bug fix, `cat` removal, fusion pass.
+  End-to-end same-checkpoint A/B, single variable at a time:
+  `5.628` (legacy opbasis, buggy) → `3.197` (per-batch opbasis, `diff=0` vs per-sample reference,
+  **-43.2%**) → `2.721` (SCOB joint cat → sliced projections, -14.9%) → `2.731` (STR merge cat →
+  sliced adds, **~0, no speed gain**) → `2.705` (inter-layer sanitize dedup, -1%).
+  Then the fusion pass: all-legacy `2.279` → all-fused `2.260` s/step (**-0.83%**), cumulative
+  `2.333 → 2.260` (**-3.1%**). Fusion correctness is asserted as **fused == legacy bit-exactly**.
+  执行路径：5.628 → 3.197（opbasis per-batch，-43.2%）→ 2.721（SCOB）→ 2.731（STR，零收益）
+  → 2.705（sanitize 去重）；融合 pass 再 -0.83%，累计 2.333 → 2.260（-3.1%），判据逐位相等。
+- **Part C — production profile** (3.49B, mb=2, accum=1, ckpt_every=1, six phases timed with
+  `perf_counter` + `synchronize`, no `torch.profiler`): forward 496 ms, backward 1628 ms (70.5%),
+  optimizer 193 ms, isara 7 ms, pipeline 8 ms = **2332 ms/step**, peak 14.53 GB.
+  `ckpt_every=2` peaks at 25.86 GB on a 19.98 GiB card and runs 18.7 s/step — a **silent spill**,
+  not an OOM. `torch.profiler` device_us was separately shown unusable here: view ops
+  (detach/t/transpose/as_strided) each report a ~31 µs floor, inflating the table ~4x.
+  六阶段分解 2332 ms/step、峰值 14.53 GB；ckpt_every=2 是静默 spill；profiler device_us 不可用。
+- **Negative / correction | 负面与纠正**: an apparent 8.7x slowdown was first attributed to
+  kernel-launch latency (76.8 µs x 272k launches ≈ 20.9 s, matching exactly) and then **disproved**
+  by three-state control + a sustained 12 s bf16 matmul at 74–76 TFLOPS: the cause is host memory
+  exhaustion (`available` 1.3–6.5 GB → 20.9–21.3 s; after freeing, 2.343 s). Also measured zero
+  gain from interleaved checkpointing at gpu-frac 0.86/0.90/0.95 (all OOM, 17.94–19.98 GB).
+  8.7 倍变慢曾误判为 launch 延迟，已被三态对照与持续压测证伪，真因是宿主内存枯竭。
+
+---
+
 ## Negative results | 负面结果（如实记录）
 
 - Triton folding of DWConv→out Linear: measured **13.4× slower** than native MIOpen/hipBLAS

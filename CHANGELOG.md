@@ -7,6 +7,50 @@ Every architectural change records **date / reason / corresponding experiment**.
 
 ## [Unreleased] — work in progress
 
+### 2026-12-12/13 — SNOR extracted to its own repo, execution-path bug and fusion pass
+
+- **Repository split**: the optimizer runtime is no longer part of this repo or of the training
+  tree. It is now **SNOR** (*Native GPU Optimizer Runtime*) implementing the **BLAPO** formula, at
+  [github.com/yanfei0725/SNOR-Native-GPU-Optimizer](https://github.com/yanfei0725/SNOR-Native-GPU-Optimizer)
+  and [huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer](https://huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer).
+  README §5.4 now carries the pointer plus the full-width (3,490,451,583 params) two-order A/B:
+  -49.8% / -47.9% step time, peak 18.41 → 12.86–12.89 GB, loss max abs diff 0.0002 over 18 points.
+  SXPL keeps the method; kernels, numerical contracts and raw A/B JSON move to SNOR.
+  优化器运行时独立成仓 SNOR（BLAPO 公式），本仓 §5.4 保留指向与满宽双序实测数字。
+- **Real bug found in the operator basis**: `einsum("...kd,bk->...d")` output had no batch dim, so
+  PyTorch contracted `α` across samples — every sample shared one global operator mix and
+  "state selects the operator" never worked per sample. Fixed to `w_eff=einsum("bk,krd->brd")` +
+  `einsum("b...r,brd->b...d")`, bit-identical to a per-sample reference (`diff=0`), rollback
+  `PYRAGATE_NG_OPBASIS_LEGACY=1`. **Honest consequence: ~2000 already-trained steps had this path
+  inert.** End-to-end same-checkpoint single-variable A/B: 5.628 → 3.197 s/step (-43.2%).
+  算子基 batch 对齐 bug：α 被当作收缩维求和，所有样本共用全局算子混合；修复后 diff=0，
+  同 ckpt 端到端 -43.2%。此前约 2000 步该路径实际失效，必须如实记录。
+- **Forward 5.63 → 2.71 s** by deleting materialised `cat`s: SCOB joint three-way concat → three
+  sliced projections summed (`joint.weight.chunk(3)`, -669 MB/layer, `diff=0.0078`), STR merge
+  four-way concat → four sliced adds (`diff=0.0015`, **zero measured speed gain**), redundant
+  inter-layer `sanitize` removed (idempotent, -1%). All have explicit rollback flags.
+  前向 5.63 → 2.71 s：去 SCOB/STR 的 cat（STR 等价但实测零收益，如实标注）、层间冗余 sanitize。
+- **Fusion pass with bit-exact assertions**: `addcmul` scan (dead last-round `a` update removed),
+  stencil 8 kernels → 1 pad + 4 views, `addcmul` replacing `a*x+b` in block/ops/multirate.
+  All-fused vs all-legacy 2.279 → 2.260 s (-0.83%); cumulative 2.333 → 2.260 s (-3.1%).
+  `nextgen/tests/test_fusion_20261213.py` asserts fused == legacy exactly (the ~1e-7 gap to a
+  serial reference is Hillis-Steele reassociation, present in legacy too).
+  融合 pass：全开 vs 全关 -0.83%，累计 -3.1%；判据为 fused 与 legacy 逐位相等。
+- **Six-phase production profile** (3.49B, mb=2, accum=1, ckpt_every=1): forward 496 ms,
+  backward 1628 ms (70.5%), optimizer 193 ms, isara 7 ms, pipeline 8 ms = 2332 ms, peak 14.53 GB.
+  `ckpt_every=2` is a **silent spill** (25.86 GB on a 19.98 GiB card, 18.7 s/step), not an OOM.
+  生产六阶段分解；ckpt_every=2 是静默 spill 而非 OOM。
+- **Correction of an earlier wrong conclusion**: the 8.7x slowdown was attributed to launch-latency
+  collapse (76.8 µs x 272k ≈ 20.9 s matched exactly). Three-state control plus a sustained 12 s
+  bf16 matmul at 74–76 TFLOPS disproved it — the cause is **host memory exhaustion**
+  (`available` 1.3–6.5 GB → 20.9–21.3 s; after freeing, 2.343 s). Launch latency is a symptom.
+  纠正此前错误结论：8.7 倍变慢真因是宿主内存枯竭，不是 launch 延迟（已用三态对照与持续压测证伪）。
+- **Other fixes**: 3-D positional encoding had no `sin/cos` (linear ramp) — first-step amp
+  0.288 → 0.476 on the same checkpoint; gradient accumulation never re-sampled for `accum>1`
+  (now verified on both paths); `resource_guard` false-positive rewritten to use `available`
+  instead of `percent`; host working-set trim after checkpointing (available 1.97 → 8.44 GB).
+  其他修复：3D 位置编码补 sin/cos、梯度累积未重采样、resource_guard 误报、checkpoint 后 trim 宿主内存。
+
 ### 2026-12-11 — FFN-slot documentation, frequency clarification, frontier-loss figures, production reference
 
 - **Docs (README §2b)**: documented the four additive FFN-slot components in the production

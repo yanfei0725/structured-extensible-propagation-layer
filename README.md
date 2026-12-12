@@ -237,6 +237,37 @@ min_8bit_size=4096（库默认）比 0 再省 7% state；stochastic_round_writeb
 （破坏逐位等价，但能让 bf16 亚间隔更新累积）。原始数据见 `data/optimizer_state_ab.json`，
 完整记录见 CHANGELOG。
 
+**2026-12-12 update — the optimizer now lives in its own repository | 优化器已独立成仓**
+
+EN: The parent stack's optimizer runtime is no longer a component of this repo or of the
+training tree: it ships as **SNOR** (*Native GPU Optimizer Runtime*) implementing the
+**BLAPO** formula, at
+[github.com/yanfei0725/SNOR-Native-GPU-Optimizer](https://github.com/yanfei0725/SNOR-Native-GPU-Optimizer)
+and [huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer](https://huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer).
+Measured on the real full-width backbone (**3,490,451,583 params**, RX 7900 XT, ROCm), only the
+optimizer varying, same seed/shape/accum, interior-step median, two orders:
+
+| Order | Native Adafactor | SNOR (BLAPO formula) | Speedup | Peak memory |
+|---|---|---|---|---|
+| 1 | 3.251 s/step | 1.632 s/step | **-49.8%** | 18.41 → 12.89 GB |
+| 2 (clean) | 3.343 s/step | 1.741 s/step | **-47.9%** | 18.41 → 12.86 GB |
+
+Loss trajectories align to 0.0002 max abs over 18 logged points, i.e. the speedup does not change
+training behaviour. On the real **WAN2.2 TI2V-5B** teacher (5.0B params, real fwd+bwd, real
+weights) the same single-variable A/B measured -81.3% / -79.8% over 24 steps, double order.
+This repo keeps the SXPL method; optimizer engineering, native kernels, CUDA/HIP contracts and
+raw A/B JSON live in SNOR.
+
+中文：父栈优化器运行时不再属于本仓或训练树，已独立为 **SNOR**（Native GPU Optimizer Runtime），
+实现 **BLAPO** 公式，见
+[GitHub](https://github.com/yanfei0725/SNOR-Native-GPU-Optimizer) /
+[HuggingFace](https://huggingface.co/yanfei0725/SNOR-Native-GPU-Optimizer)。
+在真实满宽主干（**3,490,451,583 参数**，RX 7900 XT / ROCm）上，唯一变量为优化器，同
+seed/shape/accum，取内部步中位数，双序实测：-49.8% / -47.9%，峰值显存 18.41 → 12.86~12.89 GB；
+18 个记录点 loss 最大绝对差 0.0002，即加速不改变训练行为。在真实 **WAN2.2 TI2V-5B** 教师
+（5.0B 参数、真实前后向、真实权重）上同口径 24 步双序实测 -81.3% / -79.8%。
+本仓保留 SXPL 方法本身；优化器工程、原生 kernel、CUDA/HIP 数值契约与原始 A/B JSON 归 SNOR。
+
 ### 5.5 Frontier training objectives | 前沿训练目标（本仓库方法学重点）
 
 EN: The parent stack ships several research-grade objectives. All are **default-on with
@@ -304,6 +335,43 @@ human visual review are required before any quality claim.
   full-size activation co-residency, not any single intermediate. See `reference/` + parent handoff.
   三次"省中间张量"尝试实测均零收益；峰值来自全尺寸激活在线共存，非单个中间张量。
 - Generation quality / flicker / identity / motion are **not validated**. 画质/闪烁/身份/运动均未验收。
+
+2026-12-12/13 update — execution-path engineering (parent stack, not an SXPL quality claim) |
+执行路径工程（父栈，非 SXPL 质量声明）：
+
+- **A real bug in the operator basis**: `einsum("...kd,bk->...d")` silently dropped the batch
+  dimension, so every sample shared one global `α` and "state selects the operator" never took
+  effect per sample. Fixed to a per-batch contraction (`w_eff=einsum("bk,krd->brd")`), verified
+  bit-identical against a per-sample reference (`diff=0`), rollback `PYRAGATE_NG_OPBASIS_LEGACY=1`.
+  **Consequence to state honestly: the ~2000 steps already trained with this path had it inert.**
+  End-to-end single-variable A/B on the same checkpoint: **5.628 → 3.197 s/step (-43.2%)**.
+  算子基的 batch 对齐是真 bug（所有样本共用全局 α），修复后同 ckpt 端到端 5.628 → 3.197 s/step。
+  必须诚实标注：此前约 2000 步训练中该路径实际失效。
+- **Forward path 5.63 → 2.71 s** by removing materialised concatenations: SCOB joint three-way
+  `cat` → three sliced projections summed (`joint.weight.chunk(3)`, -669 MB/layer, `diff=0.0078`),
+  STR merge four-way `cat` → four sliced adds (`diff=0.0015`, but **measured zero speed gain** —
+  2 GB saved does not become time), and dropping a redundant inter-layer `sanitize` pass
+  (idempotent). Each has an explicit rollback flag.
+- **Fusion pass measured, not assumed**: parallel-affine scan (`addcmul`, dead last-round `a`
+  update removed), 4-direction stencil from 8 kernels to 1 pad + 4 views, and `addcmul` in
+  place of `a*x+b` across block/ops/multirate. All-fused vs all-legacy: **2.279 → 2.260 s
+  (-0.83%)**, cumulative **2.333 → 2.260 s (-3.1%)**. Bit-exactness is asserted as
+  fused == legacy (`nextgen/tests/test_fusion_20261213.py`); the ~1e-7 gap to a serial reference
+  is Hillis-Steele float reassociation and exists in legacy too.
+- **Six-phase production profile** (3.49B, micro-batch 2, accum 1, ckpt_every 1): forward 496 ms,
+  backward 1628 ms (**70.5%**), optimizer 193 ms, isara 7 ms, pipeline 8 ms = **2332 ms/step**,
+  peak 14.53 GB. Backward is the only remaining big block; forward is exhausted.
+- **`ckpt_every=2` is a silent spill, not an OOM**: peak 25.86 GB on a 19.98 GiB card, 18.7 s/step.
+  Interleaved checkpointing is not physically free just because it fits the allocator.
+- **Methodology warning worth carrying forward**: an apparent **8.7x slowdown** was first attributed
+  to kernel-launch latency collapse (76.8 µs/launch x 272k launches ≈ 20.9 s, matching to the
+  decimal). It was **host memory exhaustion** — with `available` 1.3–6.5 GB the same run took
+  20.9–21.3 s/step; after freeing host memory, 2.343 s. Launch latency was the symptom, not the
+  cause. A sustained 12 s bf16 matmul held 74–76 TFLOPS throughout, so there was no downclocking.
+  8.7 倍变慢的真因是宿主内存枯竭，不是 launch 延迟；launch 延迟只是症状（三态对照 + 持续压测证伪）。
+- Also fixed: 3-D positional encoding had no `sin/cos` (linear ramp only) — first-step amp
+  0.288 → 0.476 on the same checkpoint; gradient accumulation re-sampled nothing for `accum>1`
+  (accum=1 2.391 s vs accum=2 8.738 s, both paths now verified).
 
 ---
 
